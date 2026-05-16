@@ -180,6 +180,66 @@ class NetworkActivityIndicatorManagerTestCase: XCTestCase {
         XCTAssertTrue(visibilityStates.isEmpty)
     }
 
+    func testThatManagerTurnsOffIndicatorWhenDisabledAfterBecomingVisible() {
+        // Given
+        let manager = NetworkActivityIndicatorManager()
+        manager.startDelay = 0.0
+        manager.completionDelay = 0.0
+
+        let expectation = self.expectation(description: "visibility should change twice")
+
+        var visibilityStates: [Bool] = []
+
+        manager.networkActivityIndicatorVisibilityChanged = { isVisible in
+            visibilityStates.append(isVisible)
+            if visibilityStates.count == 2 { expectation.fulfill() }
+        }
+
+        // When
+        manager.requestDidStart(requestID: "r1")
+        dispatchAfter(0.1) { manager.isEnabled = false }
+        waitForExpectations(timeout: timeout, handler: nil)
+
+        // Then
+        XCTAssertFalse(manager.isEnabled)
+        XCTAssertEqual(visibilityStates.count, 2)
+
+        if visibilityStates.count == 2 {
+            XCTAssertTrue(visibilityStates[0])
+            XCTAssertFalse(visibilityStates[1])
+        }
+    }
+
+    func testThatManagerTurnsOnIndicatorWhenEnabledWithActiveRequests() {
+        // Given
+        let manager = NetworkActivityIndicatorManager()
+        manager.isEnabled = false
+        manager.startDelay = 0.0
+        manager.completionDelay = 0.0
+
+        let expectation = self.expectation(description: "visibility should change once")
+
+        var visibilityStates: [Bool] = []
+
+        manager.networkActivityIndicatorVisibilityChanged = { isVisible in
+            visibilityStates.append(isVisible)
+            if visibilityStates.count == 1 { expectation.fulfill() }
+        }
+
+        // When
+        manager.requestDidStart(requestID: "r1")
+        dispatchAfter(0.1) { manager.isEnabled = true }
+        waitForExpectations(timeout: timeout, handler: nil)
+
+        // Then
+        XCTAssertTrue(manager.isEnabled)
+        XCTAssertEqual(visibilityStates.count, 1)
+
+        if visibilityStates.count == 1 {
+            XCTAssertTrue(visibilityStates[0])
+        }
+    }
+
     func testThatManagerIgnoresDuplicateRequestDidStartCalls() {
         // Given
         let manager = NetworkActivityIndicatorManager()

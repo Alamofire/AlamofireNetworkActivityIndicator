@@ -58,6 +58,12 @@ public class NetworkActivityIndicatorManager {
         set {
             lock.lock(); defer { lock.unlock() }
             enabled = newValue
+
+            if enabled {
+                updateActivityIndicatorStateForNetworkActivityChange()
+            } else {
+                activityIndicatorState = .notActive
+            }
         }
     }
 
@@ -66,9 +72,10 @@ public class NetworkActivityIndicatorManager {
         didSet {
             guard isNetworkActivityIndicatorVisible != oldValue else { return }
 
+            let isVisible = isNetworkActivityIndicatorVisible
             DispatchQueue.main.async {
-                UIApplication.shared.isNetworkActivityIndicatorVisible = self.isNetworkActivityIndicatorVisible
-                self.networkActivityIndicatorVisibilityChanged?(self.isNetworkActivityIndicatorVisible)
+                UIApplication.shared.isNetworkActivityIndicatorVisible = isVisible
+                self.networkActivityIndicatorVisibilityChanged?(isVisible)
             }
         }
     }
